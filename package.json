@@ -1,0 +1,22 @@
+{
+  "name": "my-angels-day",
+  "version": "1.0.0",
+  "private": true,
+  "description": "My Angel's day birthday surprise website",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cloudinary": "^2.5.1",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.1",
+    "multer-storage-cloudinary": "^4.0.0"
+  }
+}
