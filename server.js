@@ -25,7 +25,29 @@ app.use(session({
   resave: false, saveUninitialized: false,
   cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 1000*60*60*24*7 }
 }));
-app.use(express.static(path.join(__dirname, "public")));
+const publicFolder = path.join(__dirname, "public");
+
+if (require("fs").existsSync(path.join(publicFolder, "index.html"))) {
+  app.use(express.static(publicFolder));
+} else {
+  app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "index.html"));
+  });
+
+  const allowedFiles = [
+    "style.css",
+    "app.js",
+    "data.js",
+    "profile-art.png",
+    "background-art.png"
+  ];
+
+  allowedFiles.forEach(file => {
+    app.get(`/${file}`, (req, res) => {
+      res.sendFile(path.join(__dirname, file));
+    });
+  });
+}
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
