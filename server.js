@@ -1,4 +1,5 @@
 
+
 require("dotenv").config();
 const express = require("express");
 const session = require("express-session");
@@ -76,24 +77,8 @@ CREATE TABLE IF NOT EXISTS quiz_submissions (
  percentage INT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS chat_messages (
- id BIGSERIAL PRIMARY KEY,
- role TEXT NOT NULL CHECK(role IN ('admin','second_admin')),
- body TEXT NOT NULL,
- created_at TIMESTAMPTZ DEFAULT NOW(),
- delivered_at TIMESTAMPTZ,
- read_at TIMESTAMPTZ
-);
-
-ALTER TABLE chat_messages
-ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
-
-ALTER TABLE chat_messages
-ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
-
-CREATE TABLE IF NOT EXISTS chat_presence (
- role TEXT PRIMARY KEY CHECK(role IN ('admin','second_admin')),
- last_seen TIMESTAMPTZ DEFAULT NOW(),
- typing_until TIMESTAMPTZ
+ id BIGSERIAL PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('admin','second_admin')),
+ body TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS private_media (
  id BIGSERIAL PRIMARY KEY, kind TEXT NOT NULL, url TEXT NOT NULL,
@@ -149,101 +134,15 @@ app.get("/api/results", requireEntry, requireAdmin, async (req,res) => {
   ]);
   res.json({surveys:s.rows, quizzes:q.rows});
 });
-// GET CHAT MESSAGES
-app.get("/api/chat", requireEntry, requireLogin, async (req, res) => {
-  const otherRole = req.session.role === "admin"
-    ? "second_admin"
-    : "admin";
-
-  await pool.query(
-    `UPDATE chat_messages
-     SET delivered_at = NOW()
-     WHERE role = $1 AND delivered_at IS NULL`,
-    [otherRole]
-  );
-
-  const r = await pool.query(
-    `SELECT id, role, body, created_at, delivered_at, read_at
-     FROM chat_messages
-     ORDER BY id ASC
-     LIMIT 300`
-  );
-
+app.get("/api/chat", requireEntry, requireLogin, async (req,res) => {
+  const r = await pool.query("SELECT id,role,body,created_at FROM chat_messages ORDER BY id ASC LIMIT 300");
   res.json(r.rows);
 });
-
-// SEND MESSAGE
-app.post("/api/chat", requireEntry, requireLogin, async (req, res) => {
-  const body = String(req.body.body || "").trim().slice(0, 2000);
-
-  if (!body) {
-    return res.status(400).json({ error: "Write a message first." });
-  }
-
-  const r = await pool.query(
-    `INSERT INTO chat_messages(role, body)
-     VALUES($1, $2)
-     RETURNING *`,
-    [req.session.role, body]
-  );
-
+app.post("/api/chat", requireEntry, requireLogin, async (req,res) => {
+  const body = String(req.body.body||"").trim().slice(0,2000);
+  if (!body) return res.status(400).json({error:"Write a message first."});
+  const r = await pool.query("INSERT INTO chat_messages(role,body) VALUES($1,$2) RETURNING *",[req.session.role,body]);
   res.json(r.rows[0]);
-});
-
-// UPDATE ONLINE STATUS AND TYPING
-app.post("/api/chat/presence", requireEntry, requireLogin, async (req, res) => {
-  const role = req.session.role;
-  const typing = req.body.typing === true;
-
-  await pool.query(
-    `INSERT INTO chat_presence(role, last_seen, typing_until)
-     VALUES($1, NOW(), CASE WHEN $2 THEN NOW() + INTERVAL '5 seconds' ELSE NULL END)
-     ON CONFLICT(role)
-     DO UPDATE SET
-       last_seen = NOW(),
-       typing_until = CASE WHEN $2
-         THEN NOW() + INTERVAL '5 seconds'
-         ELSE NULL
-       END`,
-    [role, typing]
-  );
-
-  res.json({ ok: true });
-});
-
-// GET ONLINE STATUS
-app.get("/api/chat/status", requireEntry, requireLogin, async (req, res) => {
-  const r = await pool.query(
-    `SELECT role, last_seen, typing_until
-     FROM chat_presence`
-  );
-
-  const now = Date.now();
-
-  const result = r.rows.map(u => ({
-    role: u.role,
-    online: now - new Date(u.last_seen).getTime() < 45000,
-    last_seen: u.last_seen,
-    typing: u.typing_until && new Date(u.typing_until).getTime() > now
-  }));
-
-  res.json(result);
-});
-
-// MARK MESSAGES AS READ
-app.post("/api/chat/read", requireEntry, requireLogin, async (req, res) => {
-  const otherRole = req.session.role === "admin"
-    ? "second_admin"
-    : "admin";
-
-  await pool.query(
-    `UPDATE chat_messages
-     SET read_at = NOW()
-     WHERE role = $1 AND read_at IS NULL`,
-    [otherRole]
-  );
-
-  res.json({ ok: true });
 });
 app.get("/api/media", requireEntry, requireLogin, async (req,res) => {
   const r = await pool.query("SELECT id,kind,url,original_name,created_by,created_at FROM private_media ORDER BY created_at DESC");
