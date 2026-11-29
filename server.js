@@ -76,8 +76,24 @@ CREATE TABLE IF NOT EXISTS quiz_submissions (
  percentage INT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS chat_messages (
- id BIGSERIAL PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('admin','second_admin')),
- body TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW()
+ id BIGSERIAL PRIMARY KEY,
+ role TEXT NOT NULL CHECK(role IN ('admin','second_admin')),
+ body TEXT NOT NULL,
+ created_at TIMESTAMPTZ DEFAULT NOW(),
+ delivered_at TIMESTAMPTZ,
+ read_at TIMESTAMPTZ
+);
+
+ALTER TABLE chat_messages
+ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+
+ALTER TABLE chat_messages
+ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS chat_presence (
+ role TEXT PRIMARY KEY CHECK(role IN ('admin','second_admin')),
+ last_seen TIMESTAMPTZ DEFAULT NOW(),
+ typing_until TIMESTAMPTZ
 );
 CREATE TABLE IF NOT EXISTS private_media (
  id BIGSERIAL PRIMARY KEY, kind TEXT NOT NULL, url TEXT NOT NULL,
