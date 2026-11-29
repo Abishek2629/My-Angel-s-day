@@ -11,7 +11,74 @@ $("loginForm").onsubmit=async e=>{e.preventDefault();try{let d=await api("/api/l
 $("logout").onclick=async()=>{await api("/api/logout",{method:"POST"});role=null;show("home")};
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{let p=b.dataset.page;if(p==="survey")startSurvey();else if(p==="quiz")startQuiz();else if(p==="surveyAdmin")loadSurvey();else if(p==="quizAdmin")loadQuizAdmin();else if(p==="chat")loadChat();else if(p==="media")loadMedia();});
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show(b.dataset.back));
-$("resultsTile").onclick=async()=>{if(role!=="admin")return;try{let d=await api("/api/results");$("allResults").innerHTML=`<p>Survey submissions: ${d.surveys.length} · Quiz submissions: ${d.quizzes.length}</p>`;show("results")}catch(e){alert(e.message)}};
+$("resultsTile").onclick = async () => {
+  if (role !== "admin") return;
+
+  try {
+    const d = await api("/api/results");
+
+    let html = `
+      <h2>❣️ Survey Results</h2>
+      <p>Total submissions: ${d.surveys.length}</p>
+    `;
+
+    if (d.surveys.length === 0) {
+      html += `<p>No survey responses yet.</p>`;
+    }
+
+    d.surveys.forEach((s, index) => {
+      html += `
+        <div class="result-card">
+          <h3>Survey #${index + 1}</h3>
+          <p>Date: ${escapeHTML(new Date(s.created_at).toLocaleString())}</p>
+          ${s.answers.map((a, i) =>
+            `<p>Stage ${i + 1}: <b>${escapeHTML(a)}</b></p>`
+          ).join("")}
+        </div>
+      `;
+    });
+
+    html += `
+      <hr>
+      <h2>❣️ Quiz Results</h2>
+      <p>Total submissions: ${d.quizzes.length}</p>
+    `;
+
+    if (d.quizzes.length === 0) {
+      html += `<p>No quiz responses yet.</p>`;
+    }
+
+    d.quizzes.forEach((q, index) => {
+      html += `
+        <div class="result-card">
+          <h3>Quiz #${index + 1}</h3>
+          <p>Date: ${escapeHTML(new Date(q.created_at).toLocaleString())}</p>
+          <h3>Score: ${q.correct_count}/29</h3>
+          <h3>Percentage: ${q.percentage}%</h3>
+
+          ${q.answers.map((a, i) => `
+            <p>
+              <b>${i + 1}. ${escapeHTML(a.question)}</b><br>
+              Visitor chose:
+              ${escapeHTML(a.options[a.selected])}<br>
+              Correct answer:
+              ${a.correct.map(x =>
+                escapeHTML(a.options[x])
+              ).join(" / ")}
+            </p>
+            <hr>
+          `).join("")}
+        </div>
+      `;
+    });
+
+    $("allResults").innerHTML = html;
+    show("results");
+
+  } catch (e) {
+    alert(e.message);
+  }
+};
 function startSurvey(){sIndex=0;sAnswers=[];show("survey");renderSurvey()}
 function renderSurvey(){ $("surveyProgress").textContent=`Stage ${sIndex+1} / 29`; $("surveyText").textContent=window.SURVEY_DATA[sIndex];$("surveyFeedback").textContent="";$("surveyHome").classList.add("hidden");}
 document.querySelectorAll("[data-survey]").forEach(b=>b.onclick=async()=>{sAnswers[sIndex]=b.dataset.survey;if(sIndex<28){sIndex++;renderSurvey()}else{try{await api("/api/survey",{method:"POST",body:JSON.stringify({answers:sAnswers})});$("surveyText").textContent="Thank you for completing the survey ❣️";$("surveyProgress").textContent="Completed · 29 / 29";document.querySelector(".answers.three").classList.add("hidden");$("surveyHome").classList.remove("hidden")}catch(e){msg("surveyFeedback",e.message)}}});
