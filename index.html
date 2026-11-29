@@ -12,6 +12,34 @@
 <section id="surveyAdmin" class="panel hidden"><h2>Survey responses</h2><div id="surveyResults"></div><button class="ghost" data-back="dashboard">Back</button></section>
 <section id="quizAdmin" class="panel hidden"><h2>Quiz submissions</h2><div id="quizResultsAdmin"></div><button class="ghost" data-back="dashboard">Back</button></section>
 <section id="results" class="panel hidden"><h2>Results · Admin only</h2><div id="allResults"></div><button class="ghost" data-back="dashboard">Back</button></section>
-<section id="chat" class="panel hidden"><h2>Our private chat 💬</h2><div id="chatLog" class="chatlog"></div><form id="chatForm" class="chatform"><input id="chatInput" placeholder="Write a message..." required><button class="primary">Send</button></form><button class="ghost" data-back="dashboard">Back</button></section>
+<section id="chat" class="panel hidden">
+
+  <h2>Our private chat 💬</h2>
+
+  <div class="chat-status">
+    <span id="chatStatusDot" class="status-dot offline"></span>
+    <span id="chatStatus">Offline</span>
+    <small id="chatLastSeen"></small>
+  </div>
+
+  <div id="chatLog" class="chatlog"></div>
+
+  <div id="typingIndicator" class="typing hidden">
+    Typing...
+  </div>
+
+  <form id="chatForm" class="chatform">
+    <input
+      id="chatInput"
+      placeholder="Write a message..."
+      autocomplete="off"
+      required
+    >
+    <button class="primary">Send</button>
+  </form>
+
+  <button class="ghost" data-back="dashboard">Back</button>
+
+                                                                   </section>
 <section id="media" class="panel hidden"><h2>Private memories 🖼️</h2><form id="mediaForm"><input type="file" id="mediaFile" accept="image/*,video/*" required><button class="primary">Add photo / video</button></form><p id="mediaMsg" class="msg"></p><div id="mediaGrid" class="mediagrid"></div><button class="ghost" data-back="dashboard">Back</button></section>
 </main><footer>Made with ❣️</footer><script src="/data.js"></script><script src="/app.js"></script></body></html>
