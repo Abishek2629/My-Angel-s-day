@@ -3,7 +3,15 @@ const $=id=>document.getElementById(id);
 let role=null, username=null, pageStack=[], sIndex=0, sAnswers=[], qIndex=0, qAnswers=[], qScore=0, qLocked=false;
 const pages=["entry","home","survey","quiz","login","dashboard","surveyAdmin","quizAdmin","results","chat","media"];
 function show(id){pages.forEach(p=>$(p)?.classList.add("hidden"));$(id)?.classList.remove("hidden");window.scrollTo(0,0)}
-function msg(id,t){$(id).textContent=t||""}
+function msg(id,t){$(id).textContent=t||""}function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
 async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",...opts,headers:opts.body instanceof FormData?{}:{"Content-Type":"application/json",...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||"Request failed");return d}
 $("entryForm").onsubmit=async e=>{e.preventDefault();try{await api("/api/entry",{method:"POST",body:JSON.stringify({password:$("entryPass").value})});show("home")}catch(err){msg("entryMsg",err.message)}};
 $("menuBtn").onclick=()=>{if(role){show("dashboard")}else show("login")};
