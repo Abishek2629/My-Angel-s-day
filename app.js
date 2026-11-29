@@ -98,7 +98,202 @@ function chooseAnswer(i,btn){if(qLocked)return;qLocked=true;let q=window.QUIZ_DA
 $("quizHome").onclick=()=>show("home");
 async function loadSurvey(){if(role!=="admin")return;let d=await api("/api/results");$("surveyResults").innerHTML=d.surveys.map((s,n)=>`<div class="result-card"><b>Survey #${s.id} · ${new Date(s.created_at).toLocaleString()}</b><br>${s.answers.map((a,i)=>`${i+1}. ${a}`).join("<br>")}</div>`).join("")||"No survey responses yet.";show("surveyAdmin")}
 async function loadQuizAdmin(){if(role!=="admin")return;let d=await api("/api/results");$("quizResultsAdmin").innerHTML=d.quizzes.map(q=>`<div class="result-card"><b>Quiz #${q.id} · ${q.percentage}% (${q.correct_count}/29)</b><br>${q.answers.map((a,i)=>`${i+1}. ${a.question}<br>Visitor chose: ${String.fromCharCode(97+a.selected)}) ${a.options[a.selected]}<br>Correct answer: ${a.correct.map(x=>String.fromCharCode(97+x)+') '+a.options[x]).join(' / ')}`).join("<br>")}</div>`).join("")||"No quiz submissions yet.";show("quizAdmin")}
-async function loadChat(){let d=await api("/api/chat");$("chatLog").innerHTML="";d.forEach(addBubble);show("chat");$("chatLog").scrollTop=$("chatLog").scrollHeight}
+let chatPollTimer = null;
+let presenceTimer = null;
+let typingTimer = null;
+let chatRenderedIds = new Set();
+
+function chatTime(date) {
+  return new Date(date).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function chatDate(date) {
+  return new Date(date).toLocaleDateString([], {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+}
+
+async function loadChat() {
+  show("chat");
+  chatRenderedIds.clear();
+  $("chatLog").innerHTML = "";
+
+  await refreshChat();
+  await updatePresence(false);
+
+  if (chatPollTimer) clearInterval(chatPollTimer);
+  if (presenceTimer) clearInterval(presenceTimer);
+
+  chatPollTimer = setInterval(() => {
+    if (!$("chat").classList.contains("hidden")) {
+      refreshChat();
+      refreshChatStatus();
+    }
+  }, 2500);
+
+  presenceTimer = setInterval(() => {
+    if (!$("chat").classList.contains("hidden")) {
+      updatePresence(false);
+    }
+  }, 15000);
+}
+
+async function refreshChat() {
+  try {
+    const messages = await api("/api/chat");
+
+    messages.forEach(m => {
+      if (!chatRenderedIds.has(String(m.id))) {
+        addBubble(m);
+        chatRenderedIds.add(String(m.id));
+      }
+
+      const status = document.getElementById("status-" + m.id);
+
+      if (status && m.role === role) {
+        if (m.read_at) {
+          status.textContent = "✓✓";
+          status.style.color = "#65bfff";
+        } else if (m.delivered_at) {
+          status.textContent = "✓✓";
+          status.style.color = "inherit";
+        } else {
+          status.textContent = "✓";
+          status.style.color = "inherit";
+        }
+      }
+    });
+
+    await api("/api/chat/read", { method: "POST" });
+
+  } catch (e) {
+    console.log("Chat refresh:", e.message);
+  }
+}
+
+function addBubble(m) {
+  const div = document.createElement("div");
+  div.className = "bubble " + m.role;
+
+  const body = document.createElement("div");
+  body.textContent = m.body;
+  div.append(body);
+
+  const meta = document.createElement("small");
+  meta.className = "message-time";
+  meta.textContent = chatDate(m.created_at) + " · " + chatTime(m.created_at);
+
+  if (m.role === role) {
+    const status = document.createElement("span");
+    status.className = "message-status";
+    status.id = "status-" + m.id;
+
+    status.textContent = m.read_at
+      ? "✓✓"
+      : m.delivered_at ? "✓✓" : "✓";
+
+    if (m.read_at) status.style.color = "#65bfff";
+
+    meta.append(status);
+  }
+
+  div.append(meta);
+  $("chatLog").append(div);
+
+  $("chatLog").scrollTop = $("chatLog").scrollHeight;
+}
+
+async function updatePresence(typing) {
+  try {
+    await api("/api/chat/presence", {
+      method: "POST",
+      body: JSON.stringify({ typing })
+    });
+  } catch (e) {
+    console.log(e.message);
+  }
+}
+
+async function refreshChatStatus() {
+  try {
+    const users = await api("/api/chat/status");
+
+    const otherRole = role === "admin"
+      ? "second_admin"
+      : "admin";
+
+    const other = users.find(u => u.role === otherRole);
+
+    if (!other) {
+      $("chatStatus").textContent = "Offline";
+      $("chatStatusDot").className = "status-dot offline";
+      $("chatLastSeen").textContent = "";
+      $("typingIndicator").classList.add("hidden");
+      return;
+    }
+
+    $("chatStatus").textContent = other.online ? "Online" : "Offline";
+
+    $("chatStatusDot").className =
+      "status-dot " + (other.online ? "online" : "offline");
+
+    $("chatLastSeen").textContent = other.online
+      ? ""
+      : "Last seen " + chatTime(other.last_seen);
+
+    $("typingIndicator").classList.toggle(
+      "hidden",
+      !other.typing
+    );
+
+  } catch (e) {
+    console.log(e.message);
+  }
+}
+
+$("chatInput").addEventListener("input", () => {
+  updatePresence(true);
+
+  clearTimeout(typingTimer);
+
+  typingTimer = setTimeout(() => {
+    updatePresence(false);
+  }, 2000);
+});
+
+$("chatForm").onsubmit = async e => {
+  e.preventDefault();
+
+  const input = $("chatInput");
+  const body = input.value.trim();
+
+  if (!body) return;
+
+  try {
+    const m = await api("/api/chat", {
+      method: "POST",
+      body: JSON.stringify({ body })
+    });
+
+    input.value = "";
+    updatePresence(false);
+
+    if (!chatRenderedIds.has(String(m.id))) {
+      addBubble(m);
+      chatRenderedIds.add(String(m.id));
+    }
+
+    refreshChatStatus();
+
+  } catch (e) {
+    alert(e.message);
+  }
+};
 function addBubble(m){let div=document.createElement("div");div.className="bubble "+m.role;div.textContent=m.body;$("chatLog").append(div)}
 $("chatForm").onsubmit=async e=>{e.preventDefault();try{let m=await api("/api/chat",{method:"POST",body:JSON.stringify({body:$("chatInput").value})});$("chatInput").value="";addBubble(m);$("chatLog").scrollTop=$("chatLog").scrollHeight}catch(e){alert(e.message)}};
 async function loadMedia(){let d=await api("/api/media");$("mediaGrid").innerHTML="";d.forEach(m=>{let el=document.createElement(m.kind==="video"?"video":"img");el.src=m.url;if(m.kind==="video")el.controls=true;$("mediaGrid").append(el)});show("media")}
