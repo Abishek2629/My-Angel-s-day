@@ -245,12 +245,6 @@ app.post("/api/chat/read", requireEntry, requireLogin, async (req, res) => {
 
   res.json({ ok: true });
 });
-app.post("/api/chat", requireEntry, requireLogin, async (req,res) => {
-  const body = String(req.body.body||"").trim().slice(0,2000);
-  if (!body) return res.status(400).json({error:"Write a message first."});
-  const r = await pool.query("INSERT INTO chat_messages(role,body) VALUES($1,$2) RETURNING *",[req.session.role,body]);
-  res.json(r.rows[0]);
-});
 app.get("/api/media", requireEntry, requireLogin, async (req,res) => {
   const r = await pool.query("SELECT id,kind,url,original_name,created_by,created_at FROM private_media ORDER BY created_at DESC");
   res.json(r.rows);
