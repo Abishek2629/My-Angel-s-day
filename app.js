@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id);
 let role=null, username=null, pageStack=[], sIndex=0, sAnswers=[], qIndex=0, qAnswers=[], qScore=0, qLocked=false;
 const pages=["entry","home","survey","quiz","login","dashboard","surveyAdmin","quizAdmin","results","chat","media"];
 function show(id){pages.forEach(p=>$(p)?.classList.add("hidden"));$(id)?.classList.remove("hidden");window.scrollTo(0,0)}
-function msg(id,t){$(id).textContent=t||""}function escapeHTML(value) {
+function msg(id,t){$(id).textContent=t||""}
+function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
