@@ -282,21 +282,7 @@ $("chatForm").onsubmit = async e => {
     });
 
     input.value = "";
-    updatePresence(false);
-
-    if (!chatRenderedIds.has(String(m.id))) {
-      addBubble(m);
-      chatRenderedIds.add(String(m.id));
-    }
-
-    refreshChatStatus();
-
-  } catch (e) {
-    alert(e.message);
-  }
-};
-function addBubble(m){let div=document.createElement("div");div.className="bubble "+m.role;div.textContent=m.body;$("chatLog").append(div)}
-$("chatForm").onsubmit=async e=>{e.preventDefault();try{let m=await api("/api/chat",{method:"POST",body:JSON.stringify({body:$("chatInput").value})});$("chatInput").value="";addBubble(m);$("chatLog").scrollTop=$("chatLog").scrollHeight}catch(e){alert(e.message)}};
+    
 async function loadMedia(){let d=await api("/api/media");$("mediaGrid").innerHTML="";d.forEach(m=>{let el=document.createElement(m.kind==="video"?"video":"img");el.src=m.url;if(m.kind==="video")el.controls=true;$("mediaGrid").append(el)});show("media")}
 $("mediaForm").onsubmit=async e=>{e.preventDefault();let fd=new FormData();fd.append("file",$("mediaFile").files[0]);try{await api("/api/media",{method:"POST",body:fd});$("mediaFile").value="";msg("mediaMsg","Added to private memories ❣️");loadMedia()}catch(e){msg("mediaMsg",e.message)}};
 (async()=>{try{let d=await api("/api/me");if(d.entered)show("home")}catch{}})();
