@@ -125,6 +125,7 @@ async function loadChat() {
 
   await refreshChat();
   await updatePresence(false);
+  await refreshChatStatus();
 
   if (chatPollTimer) clearInterval(chatPollTimer);
   if (presenceTimer) clearInterval(presenceTimer);
